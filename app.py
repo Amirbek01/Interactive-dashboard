@@ -73,12 +73,12 @@ tab1_content = dbc.Card(
 # Вкладка 2: Таблица и глубокий анализ (2 интерактивных компонента)
 tab2_content = dbc.Card(
     dbc.CardBody([
-        html.H5("Select a row in the table to cross-filter the sub-event chart below", className="text-muted mb-3"),
+        html.H5("Select a row in the table to cross-filter the sub-event chart below by province", className="text-muted mb-3"),
         # Компонент 5: Интерактивная таблица данных
         dash_table.DataTable(
             id='data-table',
             columns=[{"name": i, "id": i} for i in ['WEEK', 'COUNTRY', 'ADMIN1', 'EVENT_TYPE', 'FATALITIES']],
-            data=df.head(150).to_dict('records'),
+            data=[],  # Данные теперь загружаются динамически через колбэк
             page_size=8,
             row_selectable="single",
             selected_rows=[0],
@@ -139,25 +139,37 @@ def update_tab1(selected_country):
     return fig_map, fig_pie, fig_line, fig_event
 
 
-# Колбэк для второй вкладки (кросс-фильтрация из таблицы в шестой график)
+# Дополнительный колбэк для обновления данных в таблице при смене страны
+@app.callback(
+    Output('data-table', 'data'),
+    [Input('country-filter', 'value')]
+)
+def update_table_data(selected_country):
+    dff = df[df['COUNTRY'] == selected_country]
+    return dff.to_dict('records')
+
+
+# Исправленный колбэк для второй вкладки (кросс-фильтрация по конкретной провинции из строки)
 @app.callback(
     Output('sub-event-chart', 'figure'),
     [Input('data-table', 'derived_virtual_data'),
      Input('data-table', 'derived_virtual_selected_rows')]
 )
 def update_sub_event_chart(rows, selected_rows):
-    if not rows or not selected_rows:
+    if not rows or not selected_rows or selected_rows[0] >= len(rows):
         return px.bar(title="Select a row in the table above to visualize specific data")
     
-    # Берем страну из выделенной пользователем строки таблицы
+    # Берем конкретную провинцию из выделенной пользователем строки таблицы
     selected_row = rows[selected_rows[0]]
     country_name = selected_row['COUNTRY']
+    province_name = selected_row['ADMIN1']
     
-    dff_country = df[df['COUNTRY'] == country_name]
-    sub_events = dff_country.groupby('SUB_EVENT_TYPE')['FATALITIES'].sum().reset_index()
+    # Фильтруем глобальный датасет именно по этой провинции текущей страны
+    dff_province = df[(df['COUNTRY'] == country_name) & (df['ADMIN1'] == province_name)]
+    sub_events = dff_province.groupby('SUB_EVENT_TYPE')['FATALITIES'].sum().reset_index()
     
     fig = px.bar(sub_events, x='SUB_EVENT_TYPE', y='FATALITIES', color='FATALITIES',
-                 title=f"Sub-Event Types Total Fatalities in {country_name} (Cross-filtered from Table Selection)")
+                 title=f"Sub-Event Types Total Fatalities in {province_name} ({country_name})")
     fig.update_layout(margin={"r":0,"t":40,"l":0,"b":0})
     return fig
 
