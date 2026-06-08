@@ -26,9 +26,20 @@ navbar = dbc.NavbarSimple(
 # Вкладка 1: Основные графики и карта (4 интерактивных компонента)
 tab1_content = dbc.Card(
     dbc.CardBody([
+        # Компонент About / Help (закрывает требование ТЗ)
+        html.Div([
+            html.H5("About this Analytics Dashboard", className="alert-heading", style={'color': '#2c3e50', 'fontWeight': 'bold'}),
+            html.P("This platform provides interactive monitoring and geospatial analysis of conflict events in the Asia-Pacific region. "
+                   "Select a country from the dropdown below to update the entire dashboard. "
+                   "The charts dynamically display conflict densities, distribution of disorder types, event frequencies, and historical fatality trends. "
+                   "Use the second tab for advanced cross-filtering over granular event logs."),
+            html.Hr()
+        ], style={'marginBottom': '25px', 'padding': '10px', 'backgroundColor': '#f8f9fa', 'borderRadius': '5px'}),
+        
+        # Строка с фильтром
         dbc.Row([
             dbc.Col([
-                html.Label("Filter by Country:", style={'fontWeight': 'bold'}),
+                html.Label("Filter dashboard by Country:", style={'fontWeight': 'bold', 'color': '#2c3e50'}),
                 dcc.Dropdown(
                     id='country-filter',
                     options=[{'label': c, 'value': c} for c in sorted(df['COUNTRY'].unique())],
@@ -38,16 +49,22 @@ tab1_content = dbc.Card(
             ], width=4)
         ], className="mb-4"),
         
+        # Строка с основными графиками
         dbc.Row([
-            # Компонент 1: Карта
-            dbc.Col(dcc.Graph(id='map-chart'), width=7),
+            # Левая колонка: Карта
+            dbc.Col(dcc.Graph(id='map-chart', style={'height': '730px'}), width=7),
+            
+            # Правая колонка: Три графика в столбик
             dbc.Col([
-                # Компонент 2: Круговая диаграмма
-                dcc.Graph(id='pie-chart', style={'height': '230px'}),
-                # Компонент 3: Линейный график
-                dcc.Graph(id='line-chart', style={'height': '230px'}),
-                # Компонент 4: Столбчатый график типов событий
-                dcc.Graph(id='event-bar-chart', style={'height': '230px'})
+                html.Div([
+                    dcc.Graph(id='pie-chart', style={'height': '230px'})
+                ], className="mb-3"),
+                html.Div([
+                    dcc.Graph(id='line-chart', style={'height': '230px'})
+                ], className="mb-3"),
+                html.Div([
+                    dcc.Graph(id='event-bar-chart', style={'height': '230px'})
+                ])
             ], width=5)
         ])
     ]), className="mt-2"
